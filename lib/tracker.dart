@@ -270,7 +270,8 @@ class Tracker extends ChangeNotifier {
         save();
         notifyListeners();
       }
-      // 1.12.5: descanso (cama) no tacógrafo há 1 h ou mais: encerra a
+      // 1.14.30: passou de 1 h para 3 h (pausas longas fechavam a jornada).
+      // 1.12.5: descanso (cama) no tacógrafo há 3 h ou mais: encerra a
       // jornada na hora em que o descanso começou. Se voltar a conduzir
       // antes das 9 h de descanso, a jornada é reaberta (ver acima).
       if (st == 0) {
@@ -278,7 +279,7 @@ class Tracker extends ChangeNotifier {
         final sg = currentSegment;
         if (c0 != null && sg != null && sg.act == Act.pause) {
           final restStart = sg.start;
-          if (now.difference(restStart) >= const Duration(hours: 1) &&
+          if (now.difference(restStart) >= const Duration(hours: 3) &&
               c0.segments.any((x) => x.act != Act.pause)) {
             await endShift();
             if (c0.segments.length > 1 && identical(c0.segments.last, sg)) {
