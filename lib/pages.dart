@@ -1138,16 +1138,19 @@ class _SettingsPageState extends State<SettingsPage> {
       return;
     }
     final w = MediaQuery.sizeOf(context).width;
+    SpeedPopup.testUntil = DateTime.now().add(const Duration(seconds: 15));
     await SpeedPopup.show(
         limit: _t.speedLimit, since: DateTime.now(), screenWidthDp: w);
     if (!mounted) return;
     if (!SpeedPopup.shown) {
+      SpeedPopup.testUntil = null;
       _snack(context, '${tr('O aviso não abriu')}: ${SpeedPopup.lastError ?? '?'}');
       return;
     }
-    SpeedPopup.speed(_t.speedLimit + 3.0, 60);
+    SpeedPopup.speed(_t.speedLimit + 3.0, 60, since: DateTime.now());
     _snack(context, tr('Aviso de teste por alguns segundos.'));
     await Future.delayed(const Duration(seconds: 8));
+    SpeedPopup.testUntil = null;
     await SpeedPopup.close();
   }
 

@@ -195,6 +195,12 @@ class SpeedPopup {
   static bool shown = false;
   static int _gen = 0;
 
+  /// 1.14.31: enquanto o teste de Ajustes corre, o relógio do app não fecha
+  /// o aviso (fechava logo, porque não há excesso).
+  static DateTime? testUntil;
+  static bool get testing =>
+      testUntil != null && DateTime.now().isBefore(testUntil!);
+
   /// 1.14.23: porque o último aviso não apareceu (para o teste em Ajustes).
   static String? lastError;
 
@@ -217,6 +223,13 @@ class SpeedPopup {
       if (!await StopPopup.hasPermission()) {
         lastError = 'sem permissão';
         return;
+      }
+      // 1.14.31: janela antiga ainda "ativa" mas invisível (o app acha que
+      // não há aviso nenhum): fecha-a antes de abrir de novo, senão o
+      // sistema não mostra nada.
+      if (await FlutterOverlayWindow.isActive()) {
+        await FlutterOverlayWindow.closeOverlay();
+        await Future.delayed(const Duration(milliseconds: 400));
       }
       final p = await SharedPreferences.getInstance();
       await p.setString('popup_mode', 'speed');
@@ -247,6 +260,11 @@ class SpeedPopup {
       }
       shown = true;
       lastError = null;
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (!await FlutterOverlayWindow.isActive()) {
+        shown = false;
+        lastError = 'o sistema não abriu a janela';
+      }
     } catch (e) {
       lastError = '$e';
     }
