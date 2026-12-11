@@ -3,6 +3,8 @@
 
 const Map<String, Map<String, String>> kTr = {
   'en': {
+    'Velocidade a voltar ao limite. Mantenha até {0} km/h.': 'Speed back to the limit. Keep at {0} km/h or below.',
+    'Até {0} km/h': 'Up to {0} km/h',
     'Usuários': 'Users',
     'Usuários do TacoGuard': 'TacoGuard users',
     'instalações': 'installs',
@@ -413,6 +415,8 @@ const Map<String, Map<String, String>> kTr = {
     'Última jornada: {0} {1}, {2} às {3}  •  condução {4}  •  {5}': 'Last shift: {0} {1}, {2} to {3}  •  driving {4}  •  {5}',
   },
   'es': {
+    'Velocidade a voltar ao limite. Mantenha até {0} km/h.': 'Velocidad volviendo al límite. Mantén hasta {0} km/h.',
+    'Até {0} km/h': 'Hasta {0} km/h',
     'Usuários': 'Usuarios',
     'Usuários do TacoGuard': 'Usuarios de TacoGuard',
     'instalações': 'instalaciones',
@@ -823,6 +827,8 @@ const Map<String, Map<String, String>> kTr = {
     'Última jornada: {0} {1}, {2} às {3}  •  condução {4}  •  {5}': 'Última jornada: {0} {1}, de {2} a {3}  •  conducción {4}  •  {5}',
   },
   'fr': {
+    'Velocidade a voltar ao limite. Mantenha até {0} km/h.': 'Vitesse revenue à la limite. Restez à {0} km/h maximum.',
+    'Até {0} km/h': 'Jusqu\'à {0} km/h',
     'Usuários': 'Utilisateurs',
     'Usuários do TacoGuard': 'Utilisateurs de TacoGuard',
     'instalações': 'installations',

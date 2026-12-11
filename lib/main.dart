@@ -965,7 +965,9 @@ class _TodayPageState extends State<TodayPage> {
       // Estado atual: faixa na cor da atividade.
       _Tonal(
         color: TG.act(act),
-        blink: _t.overSpeed, // 1.7.9: acima do limite: vermelho a piscar
+        // 1.7.9: acima do limite: vermelho a piscar.
+        // 1.15.2: já abaixo (os 3 s antes de fechar), não pisca.
+        blink: _t.overSpeed && _t.overKmh.round() > _t.speedLimit,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(children: [
           ActIcon(act, color: TG.act(act), size: 28),
@@ -1017,7 +1019,10 @@ class _TodayPageState extends State<TodayPage> {
         const SizedBox(height: 10),
         // 1.9.9: igual ao aviso por cima dos outros apps: contagem grande
         // à esquerda, texto à direita.
-        _SpeedCountdown(left: _t.overSecondsLeft, limit: _t.speedLimit),
+        _SpeedCountdown(
+            left: _t.overSecondsLeft,
+            limit: _t.speedLimit,
+            below: _t.overKmh.round() <= _t.speedLimit),
       ],
       if (_t.gpsError == null && _t.gpsOn && _t.gpsStale) ...[
         const SizedBox(height: 10),
@@ -1335,12 +1340,17 @@ class _Banner extends StatelessWidget {
 class _SpeedCountdown extends StatelessWidget {
   final int? left;
   final int limit;
-  const _SpeedCountdown({required this.left, required this.limit});
+  final bool below; // 1.15.2: já voltou ao limite (antes de fechar)
+  const _SpeedCountdown(
+      {required this.left, required this.limit, this.below = false});
 
   @override
   Widget build(BuildContext context) {
     final l = left;
-    final text = l != null
+    final color = below ? TG.ok : TG.danger;
+    final text = below
+        ? tr('Velocidade a voltar ao limite. Mantenha até {0} km/h.', [limit])
+        : l != null
         ? tr('Acima de {0} km/h. Reduza em {1} s, senão vira infração.', [limit, l])
         : tr('Excesso de velocidade a ser registado. Reduza para {0} km/h.',
             [limit]);
@@ -1349,7 +1359,7 @@ class _SpeedCountdown extends StatelessWidget {
       decoration: BoxDecoration(
         color: TG.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: TG.danger, width: 2),
+        border: Border.all(color: color, width: 2),
       ),
       child: Row(children: [
         SizedBox(
@@ -1357,9 +1367,9 @@ class _SpeedCountdown extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(l != null ? '$l s' : '!',
+            child: Text(below ? '✓' : (l != null ? '$l s' : '!'),
                 style: TextStyle(
-                    color: TG.danger,
+                    color: color,
                     fontSize: 40,
                     height: 1,
                     fontWeight: FontWeight.w900)),

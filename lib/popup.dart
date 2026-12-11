@@ -462,7 +462,12 @@ class _SpeedPopupWindowState extends State<SpeedPopupWindow>
             ? _left! - DateTime.now().difference(_leftAt).inSeconds
             : 60;
     final left = secs < 0 ? 0 : secs;
-    final text = left > 0
+    // 1.15.2: já abaixo do limite (os 3 s antes de o aviso fechar): o
+    // cartão deixa de estar vermelho e diz que voltou ao limite.
+    final below = _kmh != null && _kmh! <= _limit;
+    final text = below
+        ? tr('Velocidade a voltar ao limite. Mantenha até {0} km/h.', [_limit])
+        : left > 0
         ? tr('Acima de {0} km/h. Reduza em {1} s, senão vira infração.',
             [_limit, left])
         : tr('Excesso de velocidade a ser registado. Reduza para {0} km/h.',
@@ -478,16 +483,25 @@ class _SpeedPopupWindowState extends State<SpeedPopupWindow>
             builder: (context, _) => Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               decoration: BoxDecoration(
-                color: Color.lerp(const Color(0xCC7F1D1D),
-                    const Color(0xFFDC2626), _blink.value),
+                color: below
+                    ? const Color(0xE6065F46)
+                    : Color.lerp(const Color(0xCC7F1D1D),
+                        const Color(0xFFDC2626), _blink.value),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFEF4444), width: 2),
+                border: Border.all(
+                    color: below
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFFEF4444),
+                    width: 2),
               ),
               child: Row(children: [
                 const Icon(Icons.speed_rounded, color: Colors.white, size: 30),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(tr('Acima de {0} km/h', [_limit]),
+                  child: Text(
+                      below
+                          ? tr('Até {0} km/h', [_limit])
+                          : tr('Acima de {0} km/h', [_limit]),
                       style: const TextStyle(
                           color: Colors.white,
                           fontSize: 17,
@@ -514,12 +528,13 @@ class _SpeedPopupWindowState extends State<SpeedPopupWindow>
             decoration: BoxDecoration(
               color: TG.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: TG.danger, width: 1.5),
+              border: Border.all(
+                  color: below ? TG.ok : TG.danger, width: 1.5),
             ),
             child: Row(children: [
-              Text(left > 0 ? '$left s' : '!',
+              Text(below ? '✓' : (left > 0 ? '$left s' : '!'),
                   style: TextStyle(
-                      color: TG.danger,
+                      color: below ? TG.ok : TG.danger,
                       fontSize: 22,
                       fontWeight: FontWeight.w900)),
               const SizedBox(width: 10),

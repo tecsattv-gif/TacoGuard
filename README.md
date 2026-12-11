@@ -97,6 +97,7 @@ service cloud.firestore {
 
 ## Versões
 
+- **1.15.2**: Aviso de velocidade (na tela Hoje e por cima dos outros apps): o cartão mostra a mesma velocidade que decide o excesso (antes mostrava a do tacógrafo, atrasada, e aparecia 84 em vermelho "Acima de 91"). Ao voltar ao limite, nos 3 s antes de fechar, o cartão fica verde com "Velocidade a voltar ao limite" em vez de vermelho.
 - **1.15.1**: Contador de usuários ligado (projeto Firebase `tacoguard`, Firestore na Europa).
 - **1.15.0**: **Contador de usuários** no fim dos Ajustes: instalações e ativos nos últimos 30 dias, contagem anônima no Firebase (Firestore). Fica desligado até os segredos `FIREBASE_PROJECT` e `FIREBASE_KEY` estarem no GitHub.
 - **1.14.31**: Aviso de velocidade por cima dos apps não aparecia: se uma janela antiga ficou "ativa" mas invisível, é fechada antes de abrir o aviso; depois de abrir, confere se o sistema mostrou mesmo a janela. O teste em Ajustes já não é fechado pelo relógio do app ao fim de 1 s.

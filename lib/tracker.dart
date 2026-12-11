@@ -1075,8 +1075,11 @@ class Tracker extends ChangeNotifier {
     // 1.14.20: enquanto acima do limite, o aviso por cima dos apps recebe
     // notícias a cada volta do relógio (senão, sem leituras novas do GPS,
     // fechava-se sozinho a meio da contagem).
+    // 1.15.2: manda a mesma velocidade que decide o excesso (antes mandava
+    // a do tacógrafo, que chega a cada ~4 s: o cartão mostrava 84 em
+    // vermelho "Acima de 91" enquanto o GPS ainda estava acima).
     if (_overSince != null) {
-      SpeedPopup.speed(_tachoKmh ?? speedKmh, overSecondsLeft,
+      SpeedPopup.speed(_overKmh, overSecondsLeft,
           since: _overEvent == null ? _overSince : null);
     }
     // 1.14.6: sem GPS, o aviso de velocidade usa a do tacógrafo.
@@ -1112,6 +1115,9 @@ class Tracker extends ChangeNotifier {
   static const _beep = MethodChannel('tacoguard/beep');
   DateTime? _overSince; // acima do limite desde
   double _overMax = 0;
+  double _overKmh = 0; // 1.15.2: a velocidade que decidiu o excesso agora
+  /// 1.15.2: velocidade mostrada no cartão do aviso (a mesma da decisão).
+  double get overKmh => _overKmh;
   Speeding? _overEvent; // infração em curso (já passou de 1 min)
   DateTime _lastBeep = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -1199,6 +1205,7 @@ class Tracker extends ChangeNotifier {
     final g = gpsStale ? null : (_rawKmh > speedKmh ? _rawKmh : speedKmh);
     final kmh = g == null ? (tk ?? 0) : (tk != null && tk > g ? tk : g);
     final trigger = speedLimit - speedMargin;
+    if (on) _overKmh = kmh;
     // 1.14.29: dispara só ACIMA do seletor (91 → a partir de 92).
     if (!on || kmh.round() <= trigger) {
       _overCand = null;
