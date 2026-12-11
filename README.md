@@ -97,6 +97,7 @@ service cloud.firestore {
 
 ## Versões
 
+- **1.15.1**: Contador de usuários ligado (projeto Firebase `tacoguard`, Firestore na Europa).
 - **1.15.0**: **Contador de usuários** no fim dos Ajustes: instalações e ativos nos últimos 30 dias, contagem anônima no Firebase (Firestore). Fica desligado até os segredos `FIREBASE_PROJECT` e `FIREBASE_KEY` estarem no GitHub.
 - **1.14.31**: Aviso de velocidade por cima dos apps não aparecia: se uma janela antiga ficou "ativa" mas invisível, é fechada antes de abrir o aviso; depois de abrir, confere se o sistema mostrou mesmo a janela. O teste em Ajustes já não é fechado pelo relógio do app ao fim de 1 s.
 - **1.14.30**: Com o tacógrafo ligado, a jornada só fecha sozinha depois de **3 h** em descanso no tacógrafo (antes era 1 h, e pausas longas fechavam a jornada). Continua a fechar na hora em que o descanso começou e a reabrir se voltar a conduzir.
