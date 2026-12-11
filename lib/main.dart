@@ -22,6 +22,7 @@ import 'tacho_link.dart';
 import 'tacho_page.dart';
 import 'tracker.dart';
 import 'update_service.dart';
+import 'user_counter.dart';
 
 /// Ponto de entrada do pop-up por cima dos outros apps (roda separado).
 /// ATENÇÃO: o @pragma tem de ficar colado na função.
@@ -256,6 +257,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // Jornada ficou aberta (app fechado no meio): religa o GPS.
       if (_t.current != null) await _t.startGps();
       if (mounted) UpdateService.autoCheck(context);
+      UserCounter.ping(lang: appLang); // 1.15.0: contador de usuários
     });
   }
 
@@ -283,6 +285,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _ask(s);
       }
       if (mounted) UpdateService.autoCheck(context, resumed: true);
+      UserCounter.ping(lang: appLang);
     }
   }
 

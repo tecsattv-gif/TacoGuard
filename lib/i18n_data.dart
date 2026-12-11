@@ -3,6 +3,13 @@
 
 const Map<String, Map<String, String>> kTr = {
   'en': {
+    'Usuários': 'Users',
+    'Usuários do TacoGuard': 'TacoGuard users',
+    'instalações': 'installs',
+    'ativos (30 dias)': 'active (30 days)',
+    'Contador ainda não ativado nesta versão.': 'Counter not yet enabled in this version.',
+    'Sem conexão: mostrando o último número recebido.': 'No connection: showing the last number received.',
+    'Contagem anônima: só um código aleatório do aparelho, sem nome nem localização.': 'Anonymous count: only a random device code, no name or location.',
     'Testar o aviso por cima dos apps': 'Test the alert over other apps',
     'Falta a permissão "Sobrepor a outros apps". Ligue-a na janela que vai abrir.': 'The "Display over other apps" permission is missing. Turn it on in the window that opens.',
     'O aviso não abriu': 'The alert did not open',
@@ -406,6 +413,13 @@ const Map<String, Map<String, String>> kTr = {
     'Última jornada: {0} {1}, {2} às {3}  •  condução {4}  •  {5}': 'Last shift: {0} {1}, {2} to {3}  •  driving {4}  •  {5}',
   },
   'es': {
+    'Usuários': 'Usuarios',
+    'Usuários do TacoGuard': 'Usuarios de TacoGuard',
+    'instalações': 'instalaciones',
+    'ativos (30 dias)': 'activos (30 días)',
+    'Contador ainda não ativado nesta versão.': 'Contador aún no activado en esta versión.',
+    'Sem conexão: mostrando o último número recebido.': 'Sin conexión: se muestra el último número recibido.',
+    'Contagem anônima: só um código aleatório do aparelho, sem nome nem localização.': 'Recuento anónimo: solo un código aleatorio del aparato, sin nombre ni ubicación.',
     'Testar o aviso por cima dos apps': 'Probar el aviso sobre otras apps',
     'Falta a permissão "Sobrepor a outros apps". Ligue-a na janela que vai abrir.': 'Falta el permiso "Mostrar sobre otras apps". Actívelo en la ventana que se abrirá.',
     'O aviso não abriu': 'El aviso no se abrió',
@@ -809,6 +823,13 @@ const Map<String, Map<String, String>> kTr = {
     'Última jornada: {0} {1}, {2} às {3}  •  condução {4}  •  {5}': 'Última jornada: {0} {1}, de {2} a {3}  •  conducción {4}  •  {5}',
   },
   'fr': {
+    'Usuários': 'Utilisateurs',
+    'Usuários do TacoGuard': 'Utilisateurs de TacoGuard',
+    'instalações': 'installations',
+    'ativos (30 dias)': 'actifs (30 jours)',
+    'Contador ainda não ativado nesta versão.': 'Compteur pas encore activé dans cette version.',
+    'Sem conexão: mostrando o último número recebido.': 'Pas de connexion : dernier nombre reçu affiché.',
+    'Contagem anônima: só um código aleatório do aparelho, sem nome nem localização.': "Comptage anonyme : seulement un code aléatoire de l'appareil, sans nom ni position.",
     'Testar o aviso por cima dos apps': "Tester l'alerte par-dessus les applis",
     'Falta a permissão "Sobrepor a outros apps". Ligue-a na janela que vai abrir.': "Il manque l'autorisation « Superposition sur d'autres applis ». Activez-la dans la fenêtre qui va s'ouvrir.",
     'O aviso não abriu': "L'alerte ne s'est pas ouverte",

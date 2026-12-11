@@ -137,7 +137,12 @@ jobs:
       - name: Compilar APK
         env:
           GEMINI: ${{ secrets.GEMINI_API_KEY }}
-        run: flutter build apk --release --dart-define=GEMINI_KEY="$GEMINI"
+          FB_PROJECT: ${{ secrets.FIREBASE_PROJECT }}
+          FB_KEY: ${{ secrets.FIREBASE_KEY }}
+        # FIREBASE_PROJECT/FIREBASE_KEY (opcionais): contador de usuários.
+        run: >-
+          flutter build apk --release --dart-define=GEMINI_KEY="$GEMINI"
+          --dart-define=FIREBASE_PROJECT="$FB_PROJECT" --dart-define=FIREBASE_KEY="$FB_KEY"
 
       - name: Renomear APK
         run: cp build/app/outputs/flutter-apk/app-release.apk TacoGuard.apk

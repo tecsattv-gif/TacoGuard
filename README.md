@@ -34,6 +34,7 @@ O APK mais novo fica em [Releases](https://github.com/tecsattv-gif/TacoGuard/rel
 - **Usar o tacógrafo**: passo a passo para começar o dia (cartão, entrada manual, país), mudar a atividade, fazer a pausa, fronteira, carga/descarga, ferry, acabar o dia, imprimir talões, trocar o papel, idioma, avisos, erros, dois motoristas e oficina.
 - **Função OUT e hora do tacógrafo**: o que é o OUT (fora do âmbito), quando pode e não pode ser usado e como ligar/desligar; como mudar a hora local (verão/inverno, outro país) e o que é a hora UTC.
 - **Backup**: salvar, compartilhar e restaurar as jornadas.
+- **Contador de usuários** (fim dos Ajustes): número de instalações e de aparelhos ativos nos últimos 30 dias. Anônimo: cada aparelho manda, no máximo uma vez por dia, só um código aleatório, a versão do app, o idioma e a data do último uso. Nada de nome, matrícula, jornadas ou localização. Sem internet mostra o último número recebido.
 
 ## Como usar
 
@@ -66,9 +67,37 @@ Segredos do repositório (Settings > Secrets and variables > Actions):
 
 - `TACOGUARD_KEYSTORE`: qualquer texto longo, só seu. Serve de senha da chave de assinatura fixa do APK (sem ela as atualizações não instalam por cima).
 - `GEMINI_API_KEY`: chave do Google Gemini para a consulta por IA. Opcional: sem ela o app compila e a consulta fica só offline.
+- `FIREBASE_PROJECT` e `FIREBASE_KEY`: ID do projeto Firebase e a *Chave de API da Web* (Configurações do projeto > Geral). Opcionais: sem eles o contador de usuários fica desligado.
+
+### Firebase do contador de usuários
+
+1. Em [console.firebase.google.com](https://console.firebase.google.com) crie um projeto (o Analytics não é preciso).
+2. **Firestore Database** > Criar banco de dados > modo de produção, local `eur3` (Europa).
+3. Na aba **Regras**, cole e publique:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{id} {
+      allow list: if true; // só para a contagem (dados anônimos)
+      allow get: if false;
+      allow create, update: if id.matches('^[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['lastSeen', 'version', 'lang'])
+        && request.resource.data.lastSeen is timestamp
+        && request.resource.data.version is string && request.resource.data.version.size() < 20
+        && request.resource.data.lang is string && request.resource.data.lang.size() < 5;
+      allow delete: if false;
+    }
+  }
+}
+```
+
+4. Em Configurações do projeto > Geral, copie o **ID do projeto** e a **Chave de API da Web** para os segredos `FIREBASE_PROJECT` e `FIREBASE_KEY` do GitHub e faça um novo build.
 
 ## Versões
 
+- **1.15.0**: **Contador de usuários** no fim dos Ajustes: instalações e ativos nos últimos 30 dias, contagem anônima no Firebase (Firestore). Fica desligado até os segredos `FIREBASE_PROJECT` e `FIREBASE_KEY` estarem no GitHub.
 - **1.14.31**: Aviso de velocidade por cima dos apps não aparecia: se uma janela antiga ficou "ativa" mas invisível, é fechada antes de abrir o aviso; depois de abrir, confere se o sistema mostrou mesmo a janela. O teste em Ajustes já não é fechado pelo relógio do app ao fim de 1 s.
 - **1.14.30**: Com o tacógrafo ligado, a jornada só fecha sozinha depois de **3 h** em descanso no tacógrafo (antes era 1 h, e pausas longas fechavam a jornada). Continua a fechar na hora em que o descanso começou e a reabrir se voltar a conduzir.
 - **1.14.29**: Aviso de excesso: dispara só acima do seletor (com 91, a partir de 92 km/h); usa a maior velocidade entre GPS e tacógrafo (leituras do tacógrafo só valem até 6 s); só termina depois de 3 s seguidos abaixo, para não ligar/desligar e recomeçar a contagem a 90-92 km/h.

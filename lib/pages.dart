@@ -24,6 +24,7 @@ import 'tacho_page.dart';
 import 'theme.dart';
 import 'tracker.dart';
 import 'update_service.dart';
+import 'user_counter.dart';
 
 void _snack(BuildContext context, String text) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -945,6 +946,9 @@ class _SettingsPageState extends State<SettingsPage> {
   final _t = Tracker.I;
   String _version = '';
   bool _overlayOk = true;
+  // 1.15.0: contador de usuários
+  int? _users, _active;
+  bool _usersCache = false, _usersLoading = true;
   late final TextEditingController _driver =
       TextEditingController(text: _t.driver);
   late final TextEditingController _plate =
@@ -954,6 +958,67 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _load();
+    _loadUsers();
+  }
+
+  Future<void> _loadUsers() async {
+    if (mounted) setState(() => _usersLoading = true);
+    final (t, a, c) = await UserCounter.counts();
+    if (mounted) {
+      setState(() {
+        _users = t;
+        _active = a;
+        _usersCache = c;
+        _usersLoading = false;
+      });
+    }
+  }
+
+  Widget _usersCard() {
+    Widget stat(String label, int? v, Color c) => Expanded(
+          child: Column(children: [
+            Text(v == null ? '—' : '$v',
+                style: TextStyle(
+                    fontSize: 26, fontWeight: FontWeight.w800, color: c)),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: TG.muted, fontSize: 12.5)),
+          ]),
+        );
+    return TCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.people_alt_rounded, color: TG.accent),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(tr('Usuários do TacoGuard'),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700))),
+          _usersLoading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5))
+              : IconButton(
+                  tooltip: tr('Atualizar'),
+                  onPressed: _loadUsers,
+                  icon: const Icon(Icons.refresh_rounded)),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          stat(tr('instalações'), _users, TG.accent),
+          stat(tr('ativos (30 dias)'), _active, TG.drive),
+        ]),
+        const SizedBox(height: 8),
+        Text(
+            !UserCounter.enabled
+                ? tr('Contador ainda não ativado nesta versão.')
+                : _usersCache && !_usersLoading
+                    ? tr('Sem conexão: mostrando o último número recebido.')
+                    : tr('Contagem anônima: só um código aleatório do aparelho, sem nome nem localização.'),
+            style: TextStyle(color: TG.muted, fontSize: 12.5)),
+      ]),
+    );
   }
 
   Future<void> _load() async {
@@ -1601,6 +1666,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+        _title(tr('Usuários')),
+        _usersCard(),
       ],
     );
   }
