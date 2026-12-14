@@ -97,6 +97,7 @@ service cloud.firestore {
 
 ## Versões
 
+- **1.16.1**: Tacógrafo **"ligado" mas sem dados**: se a ligação Bluetooth morrer (erro `DeadObjectException` no envio) o app fecha-a e volta a ligar sozinho; e se ficar ligado mais de 75 s sem receber dados, também religa. Antes ficava "Ligado a DTCO…" com os últimos dados parados (e o GuardBox sem dados).
 - **1.16.0**: **Dados do tacógrafo para o GuardBox.** O DTCO 4.1 não aceita emparelhar com a ponte do GuardBox, mas aceita o telefone. Com o GuardBox ligado ao hotspot deste telefone, a app serve os últimos dados do tacógrafo (atividade, condução contínua, pausa, condução do dia e da semana, velocidade…) em `http://<telefone>:47800/` (uma linha `TD,<DID>,<valor>,<idade>` por dado, só os com menos de 2 min). A ponte do GuardBox pede-os de 2 em 2 s. Só responde na rede local (hotspot); não envia nada para a internet.
 - **1.15.2**: Aviso de velocidade (na tela Hoje e por cima dos outros apps): o cartão mostra a mesma velocidade que decide o excesso (antes mostrava a do tacógrafo, atrasada, e aparecia 84 em vermelho "Acima de 91"). Ao voltar ao limite, nos 3 s antes de fechar, o cartão fica verde com "Velocidade a voltar ao limite" em vez de vermelho.
 - **1.15.1**: Contador de usuários ligado (projeto Firebase `tacoguard`, Firestore na Europa).

@@ -110,6 +110,7 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
 
   Timer? _guard;
   DateTime _lastTry = DateTime(2000);
+  DateTime? _connectedAt; // 1.16.1: quando ficou ligado (vigia de "ligado sem dados")
 
   // ---------- 1.16.0: dados para o GuardBox pelo hotspot ----------
   // O GuardBox liga-se ao hotspot deste telefone. A ponte dele pede
@@ -154,7 +155,21 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _keepAlive({bool now = false}) {
-    if (!enabled || deviceAddress.isEmpty || connected) return;
+    if (!enabled || deviceAddress.isEmpty) return;
+    if (connected) {
+      // 1.16.1: "ligado" mas sem dados há mais de 75 s (ligação morta sem
+      // aviso, ex.: DeadObjectException): desliga e volta a ligar.
+      final ref = [lastData, _connectedAt].whereType<DateTime>().fold<DateTime?>(
+          null, (a, b) => a == null || b.isAfter(a) ? b : a);
+      if (ref != null && DateTime.now().difference(ref).inSeconds > 75) {
+        _log('ligado mas sem dados há mais de 75 s; a religar');
+        disconnect();
+        Future.delayed(const Duration(seconds: 3), () {
+          if (enabled && !connected) connect();
+        });
+      }
+      return;
+    }
     final since = DateTime.now().difference(_lastTry);
     if (state.startsWith('a ligar') || state.startsWith('à espera')) {
       // Preso a ligar há muito tempo: recomeça.
@@ -279,6 +294,7 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
       state = '$d';
       _log('estado: $state');
       if (connected) {
+        _connectedAt = DateTime.now();
         lastError = null;
         _buf.clear();
         // Primeiro pedido logo; depois de 15 em 15 s. (No Bluetooth LE

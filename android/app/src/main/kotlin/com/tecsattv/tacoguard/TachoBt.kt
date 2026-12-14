@@ -444,6 +444,12 @@ class TachoBt(private val activity: Activity, messenger: BinaryMessenger) {
             } catch (_: InterruptedException) {
             } catch (e: Exception) {
                 emit("error", "envio LE: ${e.message}")
+                // 1.16.1: a ligação morreu (ex.: DeadObjectException) mas o app
+                // continuava "ligado" sem dados. Fecha e avisa: o app volta a ligar.
+                ui.post {
+                    close()
+                    emit("state", "disconnected")
+                }
             }
         }
         writer?.start()
