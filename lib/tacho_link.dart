@@ -96,6 +96,8 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
       _bad.removeAll(core);
     } catch (_) {}
     _sub ??= _ev.receiveBroadcastStream().listen(_onEvent, onError: (_) {});
+    // 1.16.0: o GuardBox (no hotspot deste telefone) lê os dados daqui
+    _startGuardBoxServer();
     if (enabled && deviceAddress.isNotEmpty) connect();
     // 1.12.3: vigia da ligação. Com a opção ligada e um tacógrafo
     // escolhido, volta a ligar sozinho sempre que a ligação cair, ficar
@@ -108,6 +110,48 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
 
   Timer? _guard;
   DateTime _lastTry = DateTime(2000);
+
+  // ---------- 1.16.0: dados para o GuardBox pelo hotspot ----------
+  // O GuardBox liga-se ao hotspot deste telefone. A ponte dele pede
+  // http://<telefone>:47800/ de 2 em 2 s e recebe uma linha por dado:
+  //   TG,1,<1 ligado ao tacógrafo | 0>
+  //   TD,<DID em hex>,<valor em hex>,<idade em s>
+  // Assim o GuardBox mostra os dados do tacógrafo sem ter de emparelhar.
+  static const guardBoxPort = 47800;
+  HttpServer? _gbServer;
+  DateTime? lastGuardBox; // último pedido do GuardBox
+
+  Future<void> _startGuardBoxServer() async {
+    if (_gbServer != null) return;
+    try {
+      final srv = await HttpServer.bind(InternetAddress.anyIPv4, guardBoxPort, shared: true);
+      _gbServer = srv;
+      srv.listen((req) {
+        try {
+          lastGuardBox = DateTime.now();
+          final b = StringBuffer();
+          final now = DateTime.now();
+          b.writeln('TG,1,${connected ? 1 : 0}');
+          for (final e in didData.entries) {
+            final t = didTime[e.key];
+            if (t == null) continue;
+            final age = now.difference(t).inSeconds;
+            if (age > 120) continue;
+            final v = e.value.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+            b.writeln('TD,${e.key.toRadixString(16).padLeft(4, '0')},$v,$age');
+          }
+          req.response.headers.contentType = ContentType.text;
+          req.response.write(b.toString());
+        } catch (_) {}
+        try {
+          req.response.close();
+        } catch (_) {}
+      }, onError: (_) {});
+      _log('dados para o GuardBox na porta $guardBoxPort');
+    } catch (e) {
+      _log('servidor para o GuardBox não abriu: $e');
+    }
+  }
 
   void _keepAlive({bool now = false}) {
     if (!enabled || deviceAddress.isEmpty || connected) return;

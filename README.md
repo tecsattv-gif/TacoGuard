@@ -97,6 +97,7 @@ service cloud.firestore {
 
 ## Versões
 
+- **1.16.0**: **Dados do tacógrafo para o GuardBox.** O DTCO 4.1 não aceita emparelhar com a ponte do GuardBox, mas aceita o telefone. Com o GuardBox ligado ao hotspot deste telefone, a app serve os últimos dados do tacógrafo (atividade, condução contínua, pausa, condução do dia e da semana, velocidade…) em `http://<telefone>:47800/` (uma linha `TD,<DID>,<valor>,<idade>` por dado, só os com menos de 2 min). A ponte do GuardBox pede-os de 2 em 2 s. Só responde na rede local (hotspot); não envia nada para a internet.
 - **1.15.2**: Aviso de velocidade (na tela Hoje e por cima dos outros apps): o cartão mostra a mesma velocidade que decide o excesso (antes mostrava a do tacógrafo, atrasada, e aparecia 84 em vermelho "Acima de 91"). Ao voltar ao limite, nos 3 s antes de fechar, o cartão fica verde com "Velocidade a voltar ao limite" em vez de vermelho.
 - **1.15.1**: Contador de usuários ligado (projeto Firebase `tacoguard`, Firestore na Europa).
 - **1.15.0**: **Contador de usuários** no fim dos Ajustes: instalações e ativos nos últimos 30 dias, contagem anônima no Firebase (Firestore). Fica desligado até os segredos `FIREBASE_PROJECT` e `FIREBASE_KEY` estarem no GitHub.
