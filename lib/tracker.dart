@@ -779,6 +779,7 @@ class Tracker extends ChangeNotifier {
     _timer = null;
     gpsOn = false;
     speedKmh = 0;
+    TachoLink.I.fastSpeed = false;
     _hist.clear();
     _lastKmh.clear();
     _prevLat = null;
@@ -1181,7 +1182,10 @@ class Tracker extends ChangeNotifier {
     final v = _tachoKmh;
     final t = TachoLink.I.didTime[0xF902];
     if (v == null || t == null) return null;
-    return DateTime.now().difference(t).inSeconds <= 6 ? v : null;
+    // 1.16.3: sem GPS esta é a única velocidade. Com 6 s, entre uma leitura
+    // e a seguinte ficava sem velocidade e a contagem do excesso era apagada.
+    final max = gpsStale ? 15 : 8;
+    return DateTime.now().difference(t).inSeconds <= max ? v : null;
   }
 
   void _speedCheck(DateTime now) {
@@ -1206,6 +1210,13 @@ class Tracker extends ChangeNotifier {
     final kmh = g == null ? (tk ?? 0) : (tk != null && tk > g ? tk : g);
     final trigger = speedLimit - speedMargin;
     if (on) _overKmh = kmh;
+    // 1.16.3: sem GPS, ou perto do limite, pede a velocidade ao tacógrafo
+    // mais vezes (o GPS pode marcar menos do que o tacógrafo).
+    TachoLink.I.fastSpeed = speedAlert &&
+        c != null &&
+        !carMode &&
+        currentAct == Act.drive &&
+        (gpsStale || kmh >= trigger - 5);
     // 1.14.29: dispara só ACIMA do seletor (91 → a partir de 92).
     if (!on || kmh.round() <= trigger) {
       _overCand = null;
@@ -1225,8 +1236,10 @@ class Tracker extends ChangeNotifier {
     // Uma leitura sozinha pode ser erro do GPS (na serra disparava a 60
     // km/h). A contagem começa na hora da 1ª leitura, sem perder tempo.
     if (_overSince == null && tk != null) {
-      // Do tacógrafo (pela roda): uma leitura chega.
-      _overCand = now;
+      // Do tacógrafo (pela roda): uma leitura chega. 1.16.3: a contagem
+      // começa na hora em que a leitura chegou.
+      _overCand =
+          tk.round() > trigger ? (TachoLink.I.didTime[0xF902] ?? now) : now;
     }
     if (_overSince == null) {
       final cand = _overCand;

@@ -740,6 +740,23 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   bool _polling = false;
+  DateTime? _pollEnd;
+
+  /// 1.16.3: o aviso de velocidade precisa de leituras seguidas (sem GPS ou
+  /// perto do limite): a velocidade é pedida um pedido sim, um não, e as
+  /// voltas seguem sem a espera de 15 s. Os 2 s entre pedidos mantêm-se.
+  bool fastSpeed = false;
+  bool _answered = false; // a última volta teve resposta
+
+  void _pollTick() {
+    final e = _pollEnd;
+    if ((fastSpeed && _answered) ||
+        e == null ||
+        DateTime.now().difference(e).inSeconds >= 12) {
+      _v2Poll();
+    }
+  }
+
   Future<void> _v2Poll() async {
     if (!_v2 || !connected || _polling) return;
     _polling = true;
@@ -757,9 +774,17 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
         order.add(d);
         k++;
       }
-      for (final did in order) {
+      var sinceSpeed = 0;
+      for (var i = 0; i < order.length; i++) {
+        var did = order[i];
         if (!_v2 || !connected) break;
         if (_bad.contains(did)) continue;
+        // 1.16.3: velocidade um pedido sim, um não (nunca no 1.º pedido).
+        if (fastSpeed && i > 0 && did != 0xF902 && sinceSpeed >= 1) {
+          did = 0xF902;
+          i--; // o dado desta vez fica para o pedido seguinte
+        }
+        sinceSpeed = did == 0xF902 ? 0 : sinceSpeed + 1;
         // 1.14.18: 2 s entre pedidos (antes 0,7 s). O GPS e o Bluetooth do
         // telemóvel partilham o mesmo chip; Bluetooth sem parar parece
         // estragar a precisão do GPS (500 m a 3 km).
@@ -792,6 +817,8 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
       }
     } finally {
       _polling = false;
+      _pollEnd = DateTime.now();
+      _answered = answered > 0;
     }
     if (answered > 0) {
       didAt = DateTime.now();
@@ -816,7 +843,7 @@ class TachoLink extends ChangeNotifier with WidgetsBindingObserver {
           _firstPoll = false;
           _v2Poll();
           _poll?.cancel();
-          _poll = Timer.periodic(const Duration(seconds: 15), (_) => _v2Poll());
+          _poll = Timer.periodic(const Duration(seconds: 2), (_) => _pollTick());
         }
       }
       return;
