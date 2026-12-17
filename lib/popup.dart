@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -325,8 +326,9 @@ class OverlayRoot extends StatefulWidget {
 }
 
 class _OverlayRootState extends State<OverlayRoot> {
-  String _mode = 'stop';
+  String _mode = ''; // vazio = janela fechada, nada desenhado
   int _nonce = 0;
+  bool _reading = false;
   Timer? _timer;
 
   @override
@@ -335,22 +337,49 @@ class _OverlayRootState extends State<OverlayRoot> {
     _read();
     // A janela pode ser reaproveitada de uma vez para outra: confere o modo.
     _timer = Timer.periodic(
-        const Duration(milliseconds: 500), (_) => _read());
+        const Duration(milliseconds: 250), (_) => _read());
   }
 
+  void _set(String mode, int nonce) {
+    if (!mounted || (mode == _mode && nonce == _nonce)) return;
+    setState(() {
+      _mode = mode;
+      _nonce = nonce;
+    });
+    SchedulerBinding.instance.scheduleForcedFrame();
+  }
+
+  /// 1.16.2: a janela é reaproveitada e às vezes reabria com o desenho
+  /// parado: o aviso de velocidade mostrava o cartão antigo do martelo
+  /// ("Registado ✓") em vez da contagem dos 60 s. Agora, fechada, fica
+  /// vazia; aberta, garante que o desenho está ligado.
   Future<void> _read() async {
+    if (_reading) return;
+    _reading = true;
     try {
+      var open = true;
+      try {
+        open = await FlutterOverlayWindow.isActive();
+      } catch (_) {}
+      if (!open) {
+        _set('', _nonce);
+        return;
+      }
+      if (!SchedulerBinding.instance.framesEnabled) {
+        // ignore: invalid_use_of_protected_member
+        SchedulerBinding.instance
+            // ignore: invalid_use_of_protected_member
+            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      }
       final p = await SharedPreferences.getInstance();
       await p.reload();
       final m = p.getString('popup_mode') ?? 'stop';
       final n = p.getInt('popup_nonce') ?? 0;
-      if (mounted && (m != _mode || n != _nonce)) {
-        setState(() {
-          _mode = m;
-          _nonce = n;
-        });
-      }
-    } catch (_) {}
+      _set(m, n);
+    } catch (_) {
+    } finally {
+      _reading = false;
+    }
   }
 
   @override
@@ -360,9 +389,12 @@ class _OverlayRootState extends State<OverlayRoot> {
   }
 
   @override
-  Widget build(BuildContext context) => _mode == 'speed'
-      ? SpeedPopupWindow(key: ValueKey('s$_nonce'))
-      : StopPopupWindow(key: ValueKey('p$_nonce'));
+  Widget build(BuildContext context) {
+    if (_mode.isEmpty) return const SizedBox.shrink();
+    return _mode == 'speed'
+        ? SpeedPopupWindow(key: ValueKey('s$_nonce'))
+        : StopPopupWindow(key: ValueKey('p$_nonce'));
+  }
 }
 
 class SpeedPopupWindow extends StatefulWidget {
