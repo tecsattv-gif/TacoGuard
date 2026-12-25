@@ -1180,6 +1180,15 @@ const List<FaqGroup> kFaqGroups = [
         _app,
         ['backup', 'restaurar', 'copia de seguranca', 'trocar de telefone',
           'perder os dados']),
+    Faq('Como uso as regras do Brasil?',
+        'Em Ajustes > País das regras escolha Brasil e confirme. O app passa a '
+            'usar a Lei 13.103/2015: 5h30 de condução contínua, pausa de 30 '
+            'minutos, 8 + 2 horas de trabalho e 11 horas de descanso. A lei e '
+            'as perguntas desta tela mudam também. As jornadas já encerradas '
+            'ficam com as regras que tinham.',
+        _app,
+        ['regras do brasil', 'brasil', 'brasileira', 'mudar de pais',
+          'regras da europa']),
     Faq('Como atualizo o TacoGuard?',
         'O app avisa quando há versão nova. Também pode ir em Ajustes > '
             'Sobre > Procurar atualização. As jornadas e as configurações '
@@ -1208,8 +1217,145 @@ const List<FaqGroup> kFaqGroups = [
   ]),
 ];
 
+/// 1.17.0: perguntas prontas com as regras do Brasil.
+const _ctb = 'CTB, art. 67-C';
+const _adi = 'STF, ADI 5322';
+const List<FaqGroup> _faqBrLaw = [
+  FaqGroup('Direção e pausa', Icons.local_shipping_rounded, [
+    Faq('Quanto tempo posso dirigir sem parar?',
+        'No máximo 5 horas e meia. Depois tem de ter feito 30 minutos de '
+            'pausa.',
+        _ctb,
+        ['sem parar', 'seguid', '5h30', 'cinco horas', 'continua']),
+    Faq('Como funciona a pausa de 30 minutos?',
+        'Na carga são 30 minutos dentro de cada 6 horas de direção. Pode '
+            'fazer de uma vez ou dividir (por exemplo 10 + 20), sem passar de '
+            '5h30 seguidas ao volante. O TacoGuard recomeça a contagem quando '
+            'os 30 minutos ficam completos.',
+        '$_ctb, § 1.º',
+        ['pausa de 30', '30 minutos', 'dividir a pausa', 'dividida',
+          'fracionar a pausa']),
+    Faq('Martelo conta como pausa?',
+        'Não. Só conta o tempo em Pausa. Martelo e carga/descarga são '
+            'trabalho e gastam a jornada.',
+        '$_ctb; CLT, art. 235-C',
+        ['martelo conta', 'martelo', 'outros trabalhos']),
+  ]),
+  FaqGroup('Jornada', Icons.timelapse_rounded, [
+    Faq('Quantas horas posso trabalhar por dia?',
+        'O motorista empregado: 8 horas, mais até 2 horas extras. Conta '
+            'direção, martelo, carga e descarga. Com acordo ou convenção '
+            'coletiva podem ser até 4 horas extras; o TacoGuard avisa às 10 '
+            'horas.',
+        'CLT, art. 235-C',
+        ['trabalhar por dia', 'horas por dia', 'jornada', 'hora extra',
+          'horas extras', '10 horas', '8 horas']),
+    Faq('Quantas horas posso dirigir por dia?',
+        'A lei não dá um número só para a direção. O limite é o da jornada: '
+            '8 horas + 2 extras, somando a direção e o resto do trabalho.',
+        'CLT, art. 235-C',
+        ['dirigir por dia', 'direcao por dia', 'direcao diaria']),
+    Faq('A espera para carregar conta como jornada?',
+        'Conta. O STF decidiu em 2023 que o tempo de espera de carga, '
+            'descarga ou fiscalização entra na jornada do empregado. Deixe em '
+            'Martelo ou Carga/Descarga.',
+        'CLT, art. 235-C; $_adi',
+        ['espera', 'esperar', 'carregar', 'descarregar', 'fila',
+          'carga e descarga']),
+    Faq('Quanto tempo tenho para almoçar?',
+        'No mínimo 1 hora, se é empregado. Marque como Pausa: também vale '
+            'para os 30 minutos.',
+        'CLT, art. 235-C, § 2.º',
+        ['almoco', 'refeicao', 'comer', 'jantar', 'uma hora']),
+    Faq('Sou autônomo. As regras são as mesmas?',
+        'Os tempos do CTB são: 5h30 de direção, 30 minutos de pausa e 11 '
+            'horas de descanso. A jornada de 8 + 2 horas, a refeição e a '
+            'espera são regras do empregado (CLT).',
+        '$_ctb; CLT, art. 235-C',
+        ['autonomo', 'tac', 'agregado', 'conta propria', 'empregado']),
+  ]),
+  FaqGroup('Descanso', Icons.hotel_rounded, [
+    Faq('Quantas horas de descanso por dia?',
+        '11 horas seguidas dentro de cada 24 horas. Não há descanso reduzido '
+            'de 9 horas.',
+        '$_ctb, § 3.º; CLT, art. 235-C, § 3.º',
+        ['descanso por dia', 'descanso diario', '11 horas', 'onze horas',
+          'reduzido', '9 horas']),
+    Faq('Posso dividir as 11 horas de descanso?',
+        'Não. A divisão em 8 + 3 horas estava na lei, mas o STF a derrubou '
+            'em 2023. Muitos sites ainda mostram a regra antiga.',
+        '$_ctb, § 3.º; $_adi',
+        ['dividir as 11', 'dividir o descanso', 'fracionar', '8 + 3',
+          'oito horas mais tres']),
+    Faq('O que é a amplitude de 13 horas?',
+        'É o tempo do início ao fim da jornada, com pausas e tudo. Acabando '
+            'em 13 horas, sobram as 11 seguidas de descanso nas 24 horas.',
+        '$_ctb, § 3.º',
+        ['amplitude', '13 horas', 'treze horas']),
+    Faq('Como é o descanso semanal?',
+        '35 horas seguidas: 24 horas da semana mais as 11 do descanso '
+            'diário. Não pode dividir nem acumular para a volta da viagem.',
+        'CLT, art. 235-D; $_adi',
+        ['semanal', '35 horas', 'folga', 'acumular', 'domingo']),
+    Faq('Com dois motoristas, posso descansar com o caminhão andando?',
+        'Não. O STF derrubou essa regra: o descanso tem de ser com o veículo '
+            'parado.',
+        'CLT, art. 235-D, § 5.º; $_adi',
+        ['dois motoristas', 'dupla', 'caminhao andando', 'revezamento']),
+  ]),
+  FaqGroup('Fiscalização e tacógrafo', Icons.gavel_rounded, [
+    Faq('Qual é a multa por não descansar?',
+        'Infração média, com multa e o veículo retido até cumprir o '
+            'descanso. Se repetir em 12 meses, passa a grave.',
+        'CTB, art. 230, XXIII',
+        ['multa', 'infracao', 'retido', 'retencao', 'prf', 'pontos']),
+    Faq('Não achei lugar para parar. Posso seguir?',
+        'Em situação excepcional, pode dirigir mais o necessário para chegar '
+            'a um lugar com segurança e atendimento. Justifique e registre o '
+            'motivo no disco, no diário de bordo ou na papeleta.',
+        '$_ctb, § 2.º',
+        ['nao achei', 'lugar para parar', 'local seguro', 'sem vaga',
+          'posto cheio', 'park', 'congestionamento']),
+    Faq('Que caminhão precisa de tacógrafo?',
+        'Os de carga com peso bruto total acima de 4.536 kg, fabricados a '
+            'partir de 1999, ou com capacidade máxima de tração a partir de '
+            '19 toneladas.',
+        'Resolução Contran 912/2022',
+        ['precisa de tacografo', 'obrigatorio', '4536', '4.536',
+          'cronotacografo']),
+    Faq('Quem responde pelo registro do tempo de direção?',
+        'O próprio motorista tem de controlar e registrar o tempo: no '
+            'tacógrafo, no diário de bordo, na papeleta ou ficha, ou em meio '
+            'eletrônico do veículo.',
+        'CTB, art. 67-E',
+        ['registro', 'registrar', 'diario de bordo', 'papeleta', 'ficha',
+          'disco']),
+  ]),
+];
+
+/// Grupos do país escolhido nos Ajustes. A ajuda do app serve para os dois.
+List<FaqGroup> get faqGroups => brRules ? faqGroupsBr : kFaqGroups;
+
+final List<FaqGroup> faqGroupsBr = [
+  ..._faqBrLaw,
+  FaqGroup(kFaqGroups.last.title, kFaqGroups.last.icon, [
+    for (final f in kFaqGroups.last.items)
+      f.q == 'Encerrei a jornada e surgiu outra viagem. E agora?'
+          ? Faq(
+              f.q,
+              'Na tela Hoje, toque em Reabrir a jornada. Dá para reabrir '
+                  'enquanto o descanso não chegou a 11 horas. A amplitude '
+                  'continua a contar desde o início original.',
+              f.ref,
+              f.keys)
+          : f,
+  ]),
+];
+
 /// Todas as perguntas prontas, na ordem dos grupos.
 final List<Faq> kFaq = [for (final g in kFaqGroups) ...g.items];
+final List<Faq> kFaqBr = [for (final g in faqGroupsBr) ...g.items];
+List<Faq> get faqAll => brRules ? kFaqBr : kFaq;
 
 const _stop = {
   'que', 'como', 'para', 'posso', 'pode', 'quanto', 'quantas', 'quantos',
@@ -1248,13 +1394,13 @@ int _faqScore(Faq f, String q, List<String> qWords) {
 /// Melhor resposta pronta para [question], ou null.
 Faq? faqMatch(String question) {
   final q = _n(question).trim();
-  for (final f in kFaq) {
+  for (final f in faqAll) {
     if (_n(f.q).trim() == q) return f; // tocou numa pergunta da lista
   }
   final qw = _words(q);
   Faq? best;
   var bestScore = 0;
-  for (final f in kFaq) {
+  for (final f in faqAll) {
     final score = _faqScore(f, q, qw);
     if (score > bestScore) {
       bestScore = score;
@@ -1268,9 +1414,9 @@ Faq? faqMatch(String question) {
 List<Faq> faqFilter(String text) {
   final q = _n(text).trim();
   final qw = _words(q);
-  if (qw.isEmpty) return kFaq;
+  if (qw.isEmpty) return faqAll;
   final scored = <(int, Faq)>[];
-  for (final f in kFaq) {
+  for (final f in faqAll) {
     final s = _faqScore(f, q, qw);
     if (s > 0) scored.add((s, f));
   }
@@ -1295,6 +1441,16 @@ String _situation() {
   if (c == null) return 'Jornada fechada no momento.';
   final now = DateTime.now();
   final st = computeStatus(t.shifts, c, now);
+  if (st.br) {
+    return 'Jornada aberta às ${fmtTime(c.start)}. '
+        'Atividade atual: ${actLabel(t.currentAct ?? Act.unknown)}. '
+        'Condução contínua: ${fmtDur(st.brk.driven)} de 5h30. '
+        'Pausa que falta: ${fmtDur(st.brk.breakNeeded)}. '
+        'Trabalho hoje (condução, martelo e carga): ${fmtDur(st.dayUsed)} de '
+        '10h (8h + 2h extras), sendo ${fmtDur(st.dayDrive)} de condução. '
+        'Amplitude: ${fmtDur(st.amplitude)} de 13h. '
+        'Trabalho na semana: ${fmtDur(st.weekWork)} de 44h.';
+  }
   return 'Jornada aberta às ${fmtTime(c.start)}. '
       'Atividade atual: ${actLabel(t.currentAct ?? Act.unknown)}. '
       'Condução contínua: ${fmtDur(st.brk.driven)} de 4h30. '
@@ -1307,7 +1463,7 @@ String _situation() {
 
 Future<String> askGemini(String question) async {
   final system = 'Você é o assistente do app TacoGuard, para motoristas de '
-      'caminhão na Europa. Responda SEMPRE em $aiLang, curto e '
+      'caminhão ${brRules ? 'no Brasil (use só as regras brasileiras)' : 'na Europa'}. Responda SEMPRE em $aiLang, curto e '
       'direto. Responda SOMENTE com base no resumo da lei abaixo e na '
       'situação do motorista. Cite sempre o artigo entre parênteses. Se a '
       'resposta não estiver no resumo, diga que não sabe e mande conferir '
@@ -1402,7 +1558,7 @@ class _AssistantPageState extends State<AssistantPage> {
     } else {
       final all = faqFilter(q);
       final near =
-          identical(all, kFaq) ? <Faq>[] : all.take(3).toList();
+          identical(all, faqAll) ? <Faq>[] : all.take(3).toList();
       _msgs.add(_Msg(
           near.isEmpty
               ? 'Não encontrei essa resposta nas perguntas prontas. Veja o '
@@ -1520,11 +1676,11 @@ class _AssistantPageState extends State<AssistantPage> {
       ];
     }
     return [
-      Text('${kFaq.length} perguntas prontas, sem internet. Toque numa ou '
+      Text('${faqAll.length} perguntas prontas, sem internet. Toque numa ou '
           'escreva abaixo para procurar.',
           style: TextStyle(color: TG.muted, fontSize: 13)),
       const SizedBox(height: 4),
-      for (final g in kFaqGroups) ...[
+      for (final g in faqGroups) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
           child: Row(children: [

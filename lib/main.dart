@@ -30,6 +30,7 @@ import 'user_counter.dart';
 Future<void> overlayMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadLang();
+  await loadRules(); // 1.17.0: Europa ou Brasil
   await loadTheme(systemBars: false); // 1.14.0: mesma paleta do app
   runApp(MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -473,7 +474,14 @@ class _LawTabs extends StatelessWidget {
             tabs: [Tab(text: tr('Lei do tacógrafo')), Tab(text: tr('Consulta'))],
           ),
           Expanded(
-            child: TabBarView(children: [LawPage(), AssistantPage()]),
+            // 1.17.0: a lei e as perguntas são as do país escolhido.
+            child: ValueListenableBuilder<bool>(
+              valueListenable: rulesNotifier,
+              builder: (context, br, _) => TabBarView(children: [
+                LawPage(key: ValueKey('lei-$br')),
+                AssistantPage(key: ValueKey('consulta-$br')),
+              ]),
+            ),
           ),
         ]),
       );
@@ -514,7 +522,7 @@ class _TodayPageState extends State<TodayPage> {
   Future<void> _start() async {
     final now = DateTime.now();
     final rest = _t.restSoFar(now) ?? Limits.dailyRest;
-    final short = _t.shifts.isNotEmpty && rest < Limits.dailyRestReduced;
+    final short = _t.shifts.isNotEmpty && rest < minDailyRest(brRules);
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -523,7 +531,7 @@ class _TodayPageState extends State<TodayPage> {
         title: Text(tr('Iniciar a jornada?')),
         content: Text(tr('A jornada começa agora, às {0}, e o GPS passa a contar a condução e as paradas.', [fmtTime(now)]) +
             (short
-                ? '\n\n${tr('Atenção: o descanso ainda tem só {0} (faltam {1} para as 9 h).', [fmtDur(rest), fmtDur(Limits.dailyRestReduced - rest)])}'
+                ? '\n\n${tr(brRules ? 'Atenção: o descanso ainda tem só {0} (faltam {1} para as 11 h).' : 'Atenção: o descanso ainda tem só {0} (faltam {1} para as 9 h).', [fmtDur(rest), fmtDur(minDailyRest(brRules) - rest)])}'
                 : '')),
         actions: [
           TextButton(
@@ -632,7 +640,9 @@ class _TodayPageState extends State<TodayPage> {
           TextButton(
               onPressed: () => Navigator.pop(ctx, 0),
               child: Text(tr('Não'))),
-          FilledButton(
+          // Brasil: não há descanso reduzido, só as 11 h.
+          if (!brRules)
+            FilledButton(
               onPressed: () => Navigator.pop(ctx, 9),
               child: Text('9 h  (${fmtTime(end.add(const Duration(hours: 9)))})')),
           FilledButton(
@@ -777,8 +787,9 @@ class _TodayPageState extends State<TodayPage> {
   List<Widget> _closed(DateTime now) {
     final rest = _t.restSoFar(now);
     final ref = _t.shifts.isEmpty ? null : _t.shifts.last;
-    final ws = weekStartUtc(now);
-    final week = driveBetween(_t.shifts, ws, ws.add(const Duration(days: 7)), now);
+    final ws = weekStart(now, brRules);
+    final we = ws.add(const Duration(days: 7));
+    final week = driveBetween(_t.shifts, ws, we, now);
     final prev =
         driveBetween(_t.shifts, ws.subtract(const Duration(days: 7)), ws, now);
     return [
@@ -856,6 +867,11 @@ class _TodayPageState extends State<TodayPage> {
       ),
       const _ColBreak(),
       // 1.11.11: com o tacógrafo ligado, os valores vêm dele.
+      if (brRules)
+        _LimitList(rows: [
+          _weekBr(workBetween(_t.shifts, ws, we, now), week),
+        ])
+      else
       _LimitList(rows: [
         _Limit(tr('Semanal'), TachoLink.I.weekDrive ?? week, Limits.weeklyDrive,
             note: TachoLink.I.weekDrive != null ? tr('do tacógrafo') : null),
@@ -887,7 +903,20 @@ class _TodayPageState extends State<TodayPage> {
     ];
   }
 
+  /// 1.17.0, Brasil: horas de trabalho na semana.
+  _Limit _weekBr(Duration work, Duration drive) => _Limit(
+      tr('Trabalho na semana'), work, LimitsBr.weeklyWork,
+      note: tr('44 h sem horas extras  •  condução {0}', [fmtDur(drive)]));
+
   String _restText(Duration rest) {
+    if (brRules) {
+      if (rest >= LimitsBr.weeklyRest) {
+        return tr('Descanso semanal de 35 h cumprido');
+      }
+      return rest >= LimitsBr.dailyRest
+          ? tr('Descanso diário de 11 h cumprido')
+          : tr('Faltam {0} para as 11 h seguidas', [fmtDur(LimitsBr.dailyRest - rest)]);
+    }
     if (rest >= Limits.weeklyRest) return tr('Descanso semanal de 45 h cumprido');
     if (rest >= Limits.weeklyRestReduced) {
       return tr('Descanso semanal reduzido (24 h) cumprido');
@@ -908,6 +937,26 @@ class _TodayPageState extends State<TodayPage> {
     Duration rest(Duration lim) {
       final d = lim - st.dayDrive;
       return d.isNegative ? Duration.zero : d;
+    }
+
+    if (st.br) {
+      final amp = st.amplitudeDriveLeft;
+      final end = fmtTime(shiftStart.add(st.amplitudeLimit));
+      if (amp < st.dayLeft) {
+        return amp == Duration.zero
+            ? tr('Fim da amplitude ({0}): encerre a jornada', [end])
+            : tr('Ainda pode conduzir: {0} (amplitude, até {1})',
+                [fmtDur(amp), end]);
+      }
+      if (st.dayLeft == Duration.zero) {
+        return tr('Limite de 10h de trabalho do dia atingido');
+      }
+      final r8 = LimitsBr.dailyWork - st.dayUsed;
+      return r8 > Duration.zero
+          ? tr('Ainda pode conduzir: {0} (8h) ou {1} (com 2h extras)',
+              [fmtDur(r8), fmtDur(st.dayLeft)])
+          : tr('Ainda pode conduzir: {0} (hora extra, até 10h)',
+              [fmtDur(st.dayLeft)]);
     }
 
     var r9 = rest(Limits.dailyDrive);
@@ -954,8 +1003,8 @@ class _TodayPageState extends State<TodayPage> {
     final left = st.driveLeft;
     final next = st.nextLimit;
     final usedCd = b.exceeded
-        ? b.driven.inSeconds / Limits.continuousDrive.inSeconds.toDouble()
-        : 1 - left.inSeconds / Limits.continuousDrive.inSeconds.toDouble();
+        ? b.driven.inSeconds / b.limit.inSeconds.toDouble()
+        : 1 - left.inSeconds / b.limit.inSeconds.toDouble();
     final stopNow = !b.exceeded && left == Duration.zero;
     final issues = shiftIssues(_t.shifts, c, now);
     final alertFresh = _t.lastAlert != null &&
@@ -1126,7 +1175,9 @@ class _TodayPageState extends State<TodayPage> {
             height: 220,
             child: CustomPaint(
               painter: _RingPainter(
-                  used: usedCd.clamp(0.0, 1.0).toDouble(), color: TG.level(usedCd)),
+                  used: usedCd.clamp(0.0, 1.0).toDouble(),
+                  color: TG.level(usedCd),
+                  parts: b.limit.inMinutes ~/ 30),
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(
@@ -1141,7 +1192,7 @@ class _TodayPageState extends State<TodayPage> {
                           fontWeight: FontWeight.w700)),
                   Text(
                       b.exceeded
-                          ? '+${fmtDur(b.driven - Limits.continuousDrive)}'
+                          ? '+${fmtDur(b.driven - b.limit)}'
                           : fmtDur(left),
                       style: TextStyle(
                           fontSize: 54,
@@ -1158,7 +1209,9 @@ class _TodayPageState extends State<TodayPage> {
                         b.exceeded || next == 'pausa'
                             ? tr('para a pausa')
                             : next == 'dia'
-                                ? tr('para as {0}h do dia', [st.dayLimit.inHours])
+                                ? st.br
+                                    ? tr('para as 10h de trabalho')
+                                    : tr('para as {0}h do dia', [st.dayLimit.inHours])
                                 : next == 'amplitude'
                                     ? tr('fim da amplitude às {0}',
                                         [fmtTime(c.start.add(st.amplitudeLimit))])
@@ -1174,10 +1227,15 @@ class _TodayPageState extends State<TodayPage> {
             ),
           ),
           const SizedBox(height: 12),
-          Fit(tr('Condução contínua: {0} de 4h30', [fmtDur(b.driven)]),
+          Fit(
+              tr(st.br ? 'Condução contínua: {0} de 5h30' : 'Condução contínua: {0} de 4h30',
+                  [fmtDur(b.driven)]),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
-          Fit(tr('Condução do dia: {0}', [fmtDur(st.dayDrive)]),
+          Fit(
+              st.br
+                  ? tr('Trabalho hoje: {0}  •  condução {1}', [fmtDur(st.dayUsed), fmtDur(st.dayDrive)])
+                  : tr('Condução do dia: {0}', [fmtDur(st.dayDrive)]),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           // 1.7.5: quanto ainda pode conduzir hoje, nas 9 h e nas 10 h.
@@ -1189,7 +1247,11 @@ class _TodayPageState extends State<TodayPage> {
                   fontSize: 15, fontWeight: FontWeight.w800, color: TG.ok)),
           const SizedBox(height: 2),
           Fit(
-              b.firstPartDone
+              st.br
+                  ? b.restDone > Duration.zero
+                      ? tr('Pausa: {0} min feitos, faltam {1} min', [b.restDone.inMinutes, LimitsBr.breakFull.inMinutes - b.restDone.inMinutes])
+                      : tr('Próxima pausa: 30 min (pode dividir)')
+                  : b.firstPartDone
                   ? tr('1ª parte (15 min) feita • falta a de 30 min')
                   : tr('Próxima pausa: 45 min (ou 15 + 30)'),
               style: TextStyle(color: TG.muted, fontSize: 13)),
@@ -1200,6 +1262,16 @@ class _TodayPageState extends State<TodayPage> {
       _DayStrip(shift: c, now: now),
       const SizedBox(height: 12),
       // Todos os limites numa lista só.
+      if (st.br)
+        _LimitList(rows: [
+          _Limit(tr('Trabalho hoje'), st.dayUsed, st.dayLimit,
+              mark: LimitsBr.dailyWork,
+              note: tr('condução + martelo + carga  •  8 h + 2 h extras')),
+          _Limit(tr('Amplitude'), st.amplitude, st.amplitudeLimit,
+              note: tr('para caberem 11 h seguidas de descanso')),
+          _weekBr(st.weekWork, st.weekDrive),
+        ])
+      else
       _LimitList(rows: [
         _Limit(tr('Condução hoje'), st.dayDrive, st.dayLimit,
             mark: st.dayLimit > Limits.dailyDrive ? Limits.dailyDrive : null,
@@ -1738,7 +1810,8 @@ class _RestBar extends StatelessWidget {
                 width: w * used,
                 decoration: BoxDecoration(
                     color: TG.pause, borderRadius: BorderRadius.circular(6))),
-            Positioned(
+            if (!brRules) // Brasil: só as 11 h
+              Positioned(
                 left: w * 9 / 11 - 1,
                 top: 0,
                 bottom: 0,
@@ -1749,7 +1822,8 @@ class _RestBar extends StatelessWidget {
         Row(children: [
           Text('0', style: TextStyle(color: TG.muted, fontSize: 11)),
           const Spacer(flex: 9),
-          Text('9 h', style: TextStyle(color: TG.muted, fontSize: 11)),
+          if (!brRules)
+            Text('9 h', style: TextStyle(color: TG.muted, fontSize: 11)),
           const Spacer(flex: 2),
           Text('11 h', style: TextStyle(color: TG.muted, fontSize: 11)),
         ]),
@@ -1763,7 +1837,8 @@ class _RingPainter extends CustomPainter {
   final Color color;
   // 1.14.0: redesenha quando a paleta de cores muda.
   final int _gen = themeNotifier.value;
-  _RingPainter({required this.used, required this.color});
+  final int parts; // meias horas da condução contínua (4h30 = 9, 5h30 = 11)
+  _RingPainter({required this.used, required this.color, this.parts = 9});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1784,12 +1859,12 @@ class _RingPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: c, radius: r);
     canvas.drawArc(rect, start, sweep, false, bg);
     if (used > 0) canvas.drawArc(rect, start, sweep * used, false, fg);
-    // Marcas a cada 30 min (9 partes em 4h30).
+    // Marcas a cada 30 min.
     final tick = Paint()
       ..color = TG.muted.withValues(alpha: 0.7)
       ..strokeWidth = 2;
-    for (var i = 0; i <= 9; i++) {
-      final a = start + sweep * i / 9;
+    for (var i = 0; i <= parts; i++) {
+      final a = start + sweep * i / parts;
       final p1 = c + Offset(math.cos(a), math.sin(a)) * (r - 16);
       final p2 = c + Offset(math.cos(a), math.sin(a)) * (r - 22);
       canvas.drawLine(p1, p2, tick);
@@ -1798,5 +1873,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RingPainter old) =>
-      old.used != used || old.color != color || old._gen != _gen;
+      old.used != used ||
+      old.color != color ||
+      old.parts != parts || old._gen != _gen;
 }

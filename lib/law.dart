@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'law_br.dart';
+import 'rules.dart';
 import 'theme.dart';
 
 /// Um tema da lei, em linguagem simples, com o artigo de onde vem.
@@ -304,6 +306,9 @@ const List<LawTopic> kLaw = [
   ]),
 ];
 
+/// A lei do país escolhido nos Ajustes (1.17.0).
+List<LawTopic> get lawTopics => brRules ? kLawBr : kLaw;
+
 /// Tela "Lei do tacógrafo": temas com busca.
 class LawPage extends StatefulWidget {
   const LawPage({super.key});
@@ -327,7 +332,7 @@ class _LawPageState extends State<LawPage> {
   @override
   Widget build(BuildContext context) {
     final q = norm(_q.trim());
-    final list = kLaw.where((t) {
+    final list = lawTopics.where((t) {
       if (q.isEmpty) return true;
       if (norm(t.title).contains(q)) return true;
       return t.points.any((p) => norm(p).contains(q));
@@ -337,9 +342,11 @@ class _LawPageState extends State<LawPage> {
       children: [
         TextField(
           onChanged: (v) => setState(() => _q = v),
-          decoration: const InputDecoration(
-            hintText: 'Buscar na lei (ex.: pausa, 45, semanal)',
-            prefixIcon: Icon(Icons.search_rounded),
+          decoration: InputDecoration(
+            hintText: brRules
+                ? 'Buscar na lei (ex.: pausa, espera, semanal)'
+                : 'Buscar na lei (ex.: pausa, 45, semanal)',
+            prefixIcon: const Icon(Icons.search_rounded),
           ),
         ),
         const SizedBox(height: 12),
@@ -395,9 +402,12 @@ class _LawPageState extends State<LawPage> {
           ),
         const SizedBox(height: 6),
         Text(
-          'Resumo do Regulamento (CE) n.º 561/2006, com as alterações do '
-          'Regulamento (UE) 2020/1054. Não substitui o texto oficial nem o '
-          'tacógrafo.',
+          brRules
+              ? 'Resumo da Lei 13.103/2015 (CTB e CLT), com a decisão do STF na '
+                  'ADI 5322. Não substitui o texto oficial nem o tacógrafo.'
+              : 'Resumo do Regulamento (CE) n.º 561/2006, com as alterações do '
+                  'Regulamento (UE) 2020/1054. Não substitui o texto oficial '
+                  'nem o tacógrafo.',
           textAlign: TextAlign.center,
           style: TextStyle(color: TG.muted, fontSize: 12),
         ),
@@ -409,7 +419,7 @@ class _LawPageState extends State<LawPage> {
 /// Todo o resumo em texto (vai para a IA como base das respostas).
 String lawAsText() {
   final b = StringBuffer();
-  for (final t in kLaw) {
+  for (final t in lawTopics) {
     b.writeln('## ${t.title} (${t.ref})');
     for (final p in t.points) {
       b.writeln('- $p');

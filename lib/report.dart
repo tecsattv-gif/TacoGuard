@@ -146,10 +146,12 @@ Future<File> buildReport(ReportKind kind, DateTime ref, List<Shift> all,
     }
   }
   // Limites da semana e das duas semanas (pela condução no período).
-  if (kind == ReportKind.week && drive > Limits.weeklyDrive) {
+  // No Brasil não há limite de condução por semana.
+  final br = list.isEmpty ? brRules : list.last.br;
+  if (!br && kind == ReportKind.week && drive > Limits.weeklyDrive) {
     issues.add(tr('Condução na semana de {0} (limite 56h).', [fmtDur(drive)]));
   }
-  if (kind == ReportKind.twoWeeks && drive > Limits.fortnightDrive) {
+  if (!br && kind == ReportKind.twoWeeks && drive > Limits.fortnightDrive) {
     issues.add(tr('Condução em duas semanas de {0} (limite 90h).', [fmtDur(drive)]));
   }
 
@@ -170,7 +172,7 @@ Future<File> buildReport(ReportKind kind, DateTime ref, List<Shift> all,
 
   // 1.12.8: período atual com o tacógrafo ligado: os totais do DTCO.
   final t = TachoLink.I;
-  if (t.connected && !now.isBefore(from) && now.isBefore(to)) {
+  if (t.connected && !br && !now.isBefore(from) && now.isBefore(to)) {
     String hm(int? m) =>
         m == null ? '—' : '${m ~/ 60}h${(m % 60).toString().padLeft(2, '0')}';
     final wk = t.minutes(0xF99B);
@@ -264,14 +266,17 @@ Future<File> buildReport(ReportKind kind, DateTime ref, List<Shift> all,
       for (final g in s.segments) {
         if (g.act != Act.pause && g.act != Act.unknown) continue;
         final d = g.dur(s.end ?? now);
-        if (d < Limits.breakFirst) continue;
+        // Brasil: as pausas curtas também somam para os 30 min.
+        if (d < (s.br ? const Duration(minutes: 1) : Limits.breakFirst)) {
+          continue;
+        }
         rows.add(pw.TableRow(children: [
           _cell(fmtDateTime(g.start)),
           _cell(g.end == null ? tr('em curso') : fmtTime(g.end!)),
           _cell(fmtDur(d)),
           _cell(g.act == Act.unknown
-              ? tr('{0} (a classificar)', [pauseLabel(d)])
-              : pauseLabel(d)),
+              ? tr('{0} (a classificar)', [pauseLabel(d, br: s.br)])
+              : pauseLabel(d, br: s.br)),
           _cell(_coord(g.lat, g.lon)),
           _cell(_noteOr(g.note, g.lat, g.lon)),
         ]));
@@ -281,7 +286,8 @@ Future<File> buildReport(ReportKind kind, DateTime ref, List<Shift> all,
       final next = (i >= 0 && i + 1 < ordered.length) ? ordered[i + 1] : null;
       final restEnd = next?.start ?? now;
       final gap = restEnd.difference(s.end!);
-      final k = restKind(gap);
+      final rbr = next?.br ?? brRules;
+      final k = restKind(gap, br: rbr);
       final bad = next != null && k == RestKind.tooShort;
       rows.add(pw.TableRow(
         decoration: const pw.BoxDecoration(color: _light),
@@ -292,7 +298,7 @@ Future<File> buildReport(ReportKind kind, DateTime ref, List<Shift> all,
           _cell(fmtDur(gap), bold: true),
           _cell(next == null && k == RestKind.tooShort
               ? tr('Descanso em curso')
-              : restLabel(k),
+              : restLabel(k, br: rbr),
               bold: true, color: bad ? _red : null),
           _cell(_coord(s.endLat, s.endLon), bold: true),
           _cell(_noteOr('', s.endLat, s.endLon)),
@@ -453,7 +459,8 @@ Future<File> buildReport(ReportKind kind, DateTime ref, List<Shift> all,
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
         pw.Text(
-            _t(tr('Gerado em {0}. Auxiliar do motorista: o registro oficial é o do tacógrafo.', [fmtDateTime(now)])),
+            _t((br ? '${tr('Regras do Brasil (Lei 13.103/2015).')} ' : '') +
+                tr('Gerado em {0}. Auxiliar do motorista: o registro oficial é o do tacógrafo.', [fmtDateTime(now)])),
             style: const pw.TextStyle(fontSize: 7, color: _grey)),
         pw.Text('${ctx.pageNumber}/${ctx.pagesCount}',
             style: const pw.TextStyle(fontSize: 8, color: _grey)),

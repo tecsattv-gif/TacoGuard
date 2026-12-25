@@ -1,6 +1,6 @@
 # TacoGuard
 
-App Android para o motorista de caminhão controlar a jornada pela lei do tacógrafo na Europa (Regulamento (CE) n.º 561/2006, com as alterações do Regulamento (UE) 2020/1054).
+App Android para o motorista de caminhão controlar a jornada pela lei do tacógrafo na **Europa** (Regulamento (CE) n.º 561/2006, com as alterações do Regulamento (UE) 2020/1054) ou no **Brasil** (Lei 13.103/2015, com a decisão do STF na ADI 5322).
 
 > O TacoGuard é um auxiliar. O registro oficial é o do tacógrafo, e pode haver pequenas diferenças de minutos entre os dois.
 
@@ -17,6 +17,7 @@ O APK mais novo fica em [Releases](https://github.com/tecsattv-gif/TacoGuard/rel
 - **Idiomas**: português, inglês, espanhol e francês, com detecção automática do idioma do telefone (Ajustes → Idioma).
 - **Telefone e tablet, em pé ou deitado**: no tablet ou com o telefone deitado o menu fica na lateral e a tela Hoje em duas colunas.
 - **Tela Hoje fácil de ler na cabine**: um número principal (o anel com o tempo que falta para a pausa), a faixa colorida do dia como o disco do tacógrafo (condução, pausa, martelo, carga/descarga) com os km, e todos os limites numa lista só, com barra verde, amarela ou vermelha.
+- **Europa ou Brasil**: em Ajustes → *País das regras*. A troca pede confirmação, vale para a jornada aberta e para as próximas, e muda também a lei, as perguntas prontas, a IA, os avisos por voz, os gráficos e os PDF. As jornadas encerradas ficam com as regras que tinham.
 - **Condução contínua**: anel com o tempo que falta para as 4h30 e controle da pausa de 45 min (ou 15 + 30).
 - **Limites**: condução diária (9 h, 10 h duas vezes por semana), semanal (56 h), duas semanas (90 h), amplitude (13 h / 15 h), descansos diários reduzidos (3 entre descansos semanais) e prazo do descanso semanal.
 - **Local das pausas e dos descansos**: cada pausa (15, 30, 45 min) e cada descanso (9 h, 11 h, 24 h, 45 h) fica com as coordenadas geográficas do local, com atalho para abrir no mapa e tabela no PDF.
@@ -29,7 +30,7 @@ O APK mais novo fica em [Releases](https://github.com/tecsattv-gif/TacoGuard/rel
 - **Histórico**: todas as jornadas, com avisos de limite excedido. Cada trecho pode ser corrigido (tipo, nome do local) e aberto no mapa.
 - **Relatórios em PDF**: diário, semanal, bissemanal e mensal, em versão **simples** ou **completa** (com o detalhe de cada atividade). Abrir, salvar no telefone ou compartilhar. Cada jornada conta no dia em que começou (uma jornada que passa da meia-noite fica no relatório do dia anterior); a tela abre já no dia da jornada atual.
 - **Lei do tacógrafo**: resumo por tema, com o artigo, busca e funcionando sem internet.
-- **Consulta**: 150 perguntas e respostas prontas (offline), agrupadas por assunto e com busca, e IA (Gemini), que responde só com base no resumo da lei que está no app.
+- **Consulta**: 151 perguntas e respostas prontas (offline), agrupadas por assunto e com busca, e IA (Gemini), que responde só com base no resumo da lei que está no app.
 - **Passar do tempo (art. 12.º)**: passo a passo para quando não há vaga no park ou para chegar a casa, com o que escrever atrás do talão.
 - **Usar o tacógrafo**: passo a passo para começar o dia (cartão, entrada manual, país), mudar a atividade, fazer a pausa, fronteira, carga/descarga, ferry, acabar o dia, imprimir talões, trocar o papel, idioma, avisos, erros, dois motoristas e oficina.
 - **Função OUT e hora do tacógrafo**: o que é o OUT (fora do âmbito), quando pode e não pode ser usado e como ligar/desligar; como mudar a hora local (verão/inverno, outro país) e o que é a hora UTC.
@@ -47,6 +48,8 @@ O APK mais novo fica em [Releases](https://github.com/tecsattv-gif/TacoGuard/rel
 
 ## Regras usadas
 
+### Europa
+
 | Regra | Limite |
 |---|---|
 | Condução contínua | 4h30, depois pausa de 45 min (ou 15 + 30) |
@@ -57,7 +60,25 @@ O APK mais novo fica em [Releases](https://github.com/tecsattv-gif/TacoGuard/rel
 | Amplitude | 13 h (15 h com descanso reduzido) |
 | Descanso semanal | 45 h (reduzido 24 h), no máximo 144 h depois do anterior |
 
-A semana é contada em hora UTC (segunda 00:00 a domingo 24:00), como no tacógrafo. O app controla um motorista só (sem tripulação múltipla).
+Na Europa a semana é contada em hora UTC (segunda 00:00 a domingo 24:00), como no tacógrafo.
+
+### Brasil
+
+As mesmas do GuardBox, para transporte de carga:
+
+| Regra | Limite |
+|---|---|
+| Condução contínua | 5h30 |
+| Pausa | 30 min, que se pode dividir; a contagem recomeça com os 30 min completos (um pouco mais apertado do que a lei, de propósito) |
+| Trabalho por dia | 8 h + 2 h extras, a contar condução, martelo e carga/descarga (a espera também). Acordo coletivo que permita mais não é considerado |
+| Descanso diário | 11 h seguidas, sem reduzido |
+| Amplitude | 13 h, para caberem as 11 h de descanso |
+| Trabalho por semana | 44 h, só como referência (o que passar é hora extra) |
+| Descanso semanal | 35 h, a começar no máximo 144 h depois do anterior |
+
+No Brasil a semana começa na segunda-feira às 00:00 da hora do telefone. A refeição de 1 h aparece só como lembrete na lei.
+
+O app controla um motorista só (sem tripulação múltipla).
 
 ## Compilar
 
@@ -97,6 +118,7 @@ service cloud.firestore {
 
 ## Versões
 
+- **1.17.0**: **Regras do Brasil.** Em Ajustes → **País das regras** escolha Europa ou Brasil (o mesmo sistema do GuardBox). Com Brasil valem a Lei 13.103/2015 e a decisão do STF na ADI 5322: 5h30 de condução contínua, pausa de 30 min que se pode dividir, 8 h + 2 h de trabalho por dia, 11 h seguidas de descanso e amplitude de 13 h. Mudam também a lei, as perguntas prontas, a IA, os avisos por voz, os gráficos e os PDF. Cada jornada guarda as regras com que foi feita. Quem não mexer continua com as da Europa.
 - **1.16.3**: **A contagem dos 60 s não arrancava a 93-94 km/h sem GPS.** Sem GPS só há a velocidade do tacógrafo, que valia 6 s mas podia demorar 7 a 15 s a chegar de novo: nesse intervalo o excesso era dado como terminado e a contagem apagada. Agora, sem GPS ou perto do limite, a velocidade é pedida um pedido sim, um não, sem a espera entre voltas; a leitura vale até 15 s sem GPS (8 s com GPS); e a contagem começa na hora em que a leitura chegou.
 - **1.16.2**: Com o app minimizado, o aviso de velocidade podia abrir com o **cartão antigo do martelo** ("Registado ✓") em vez da contagem dos 60 s: a janela é reaproveitada e ficava com o desenho parado. Agora fica vazia ao fechar e volta a desenhar sempre que abre.
 - **1.16.1**: Tacógrafo **"ligado" mas sem dados**: se a ligação Bluetooth morrer (erro `DeadObjectException` no envio) o app fecha-a e volta a ligar sozinho; e se ficar ligado mais de 75 s sem receber dados, também religa. Antes ficava "Ligado a DTCO…" com os últimos dados parados (e o GuardBox sem dados).

@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'charts_page.dart';
 import 'i18n.dart';
+import 'rules.dart';
 import 'tacho_link.dart';
 import 'theme.dart';
 
@@ -551,9 +552,12 @@ class TachoLiveCard extends StatelessWidget {
             (tr('Atividade atual há'), 0xF927),
             (tr('Condução hoje'), 0xF99A),
             (tr('Condução na semana'), 0xF99B),
-            (tr('Condução bissemanal'), -1), // 90 h − o que falta (F9B3)
-            (tr('Falta conduzir na semana'), -2),
-            (tr('Falta conduzir em 2 semanas'), -3),
+            // 1.17.0: limites da Europa (56 h / 90 h), não valem no Brasil.
+            if (!brRules) ...[
+              (tr('Condução bissemanal'), -1), // 90 h − o que falta (F9B3)
+              (tr('Falta conduzir na semana'), -2),
+              (tr('Falta conduzir em 2 semanas'), -3),
+            ],
             (tr('Amplitude restante'), 0xF99C),
             (tr('Até ao descanso semanal'), 0xF9A1),
           ];
@@ -590,7 +594,9 @@ class TachoLiveCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     // 1.12.6: bissemanal sem a semana passada: pedir ao
                     // motorista o total das 2 semanas que o DTCO mostra.
-                    if (t.weekDrive != null && t.fortnightDrive == null)
+                    if (!brRules &&
+                        t.weekDrive != null &&
+                        t.fortnightDrive == null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: OutlinedButton.icon(

@@ -94,7 +94,8 @@ class ChartsPage extends StatelessWidget {
       if (week != null) _LimitBar(tr('Condução na semana'), week, 56 * 60),
       if (fn != null) _LimitBar(tr('Condução bissemanal'), fn, 90 * 60),
     ];
-    if (rows.isEmpty) return const SizedBox.shrink();
+    // 1.17.0: são os limites da Europa.
+    if (rows.isEmpty || brRules) return const SizedBox.shrink();
     return _Section(
       title: tr('Tacógrafo (agora)'),
       icon: Icons.bluetooth_connected,
@@ -119,22 +120,25 @@ class ChartsPage extends StatelessWidget {
     for (final d in days) {
       var m = 0;
       for (final s in _shiftsOn(shifts, d)) {
-        m += s.total(Act.drive, now).inMinutes;
+        // Brasil: o limite do dia é o do trabalho, não só da condução.
+        m += (brRules ? s.worked(now) : s.total(Act.drive, now)).inMinutes;
       }
       vals.add(m / 60);
     }
     return _Section(
-      title: tr('Condução por dia'),
+      title: brRules ? tr('Trabalho por dia') : tr('Condução por dia'),
       subtitle: tr('últimos 14 dias'),
       child: _BarChart(
         values: vals,
         labels: [for (final d in days) '${d.day}'],
         highlightLast: true,
-        refLines: const [(9.0, '9 h'), (10.0, '10 h')],
+        refLines: brRules
+            ? const [(8.0, '8 h'), (10.0, '10 h')]
+            : const [(9.0, '9 h'), (10.0, '10 h')],
         minMax: 11,
         colorOf: (v) => v > 10
             ? TG.danger
-            : v > 9
+            : v > (brRules ? 8 : 9)
                 ? TG.warn
                 : TG.drive,
         fmt: _hmFromHours,
@@ -144,20 +148,22 @@ class ChartsPage extends StatelessWidget {
 
   // ---------- Condução por semana (8 semanas, UTC como o tacógrafo) ----------
   Widget _weeklyDrive(List<Shift> shifts, DateTime now) {
-    final ws = weekStartUtc(now);
+    final br = brRules;
+    final ws = weekStart(now, br);
     final starts = [
       for (var i = 7; i >= 0; i--) ws.subtract(Duration(days: 7 * i))
     ];
     final vals = [
       for (final s in starts)
-        driveBetween(shifts, s, s.add(const Duration(days: 7)), now)
+        (br ? workBetween : driveBetween)(
+                    shifts, s, s.add(const Duration(days: 7)), now)
                 .inMinutes /
             60
     ];
     // Bissemanal das 2 últimas semanas (texto por baixo).
     final last2 = vals.length >= 2 ? vals[vals.length - 1] + vals[vals.length - 2] : 0.0;
     return _Section(
-      title: tr('Condução por semana'),
+      title: br ? tr('Trabalho por semana') : tr('Condução por semana'),
       subtitle: tr('últimas 8 semanas'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _BarChart(
@@ -166,21 +172,23 @@ class ChartsPage extends StatelessWidget {
             for (final s in starts) '${s.toLocal().day}/${s.toLocal().month}'
           ],
           highlightLast: true,
-          refLines: const [(56.0, '56 h')],
+          refLines: br ? const [(44.0, '44 h')] : const [(56.0, '56 h')],
           minMax: 60,
-          colorOf: (v) => TG.level(v / 56),
+          colorOf: (v) => TG.level(v / (br ? 44 : 56)),
           fmt: _hmFromHours,
         ),
-        const SizedBox(height: 10),
-        _LimitBar(tr('Bissemanal (esta + anterior)'), (last2 * 60).round(),
-            90 * 60),
+        if (!br) ...[
+          const SizedBox(height: 10),
+          _LimitBar(tr('Bissemanal (esta + anterior)'), (last2 * 60).round(),
+              90 * 60),
+        ],
       ]),
     );
   }
 
   // ---------- Atividades da semana (donut) ----------
   Widget _weekActivities(List<Shift> shifts, DateTime now) {
-    final from = weekStartUtc(now);
+    final from = weekStart(now, brRules);
     final to = from.add(const Duration(days: 7));
     final tot = <Act, int>{for (final a in Act.values) a: 0};
     for (final sh in shifts) {

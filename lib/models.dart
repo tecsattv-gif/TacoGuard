@@ -144,6 +144,11 @@ class Shift {
   List<Speeding> speeding; // 1.7.9: excessos de velocidade
   double? startLat, startLon, endLat, endLon;
 
+  /// 1.17.0: jornada feita com as regras do Brasil (senão, as da Europa).
+  /// Fica gravado em cada jornada: trocar de país nos Ajustes não muda os
+  /// avisos das jornadas antigas.
+  bool br;
+
   Shift({
     required this.start,
     this.end,
@@ -153,6 +158,7 @@ class Shift {
     this.startLon,
     this.endLat,
     this.endLon,
+    this.br = false,
   })  : segments = segments ?? [],
         speeding = speeding ?? [];
 
@@ -171,6 +177,10 @@ class Shift {
     }
     return t;
   }
+
+  /// Tempo de trabalho: condução + martelo + carga/descarga.
+  Duration worked(DateTime now) =>
+      total(Act.drive, now) + total(Act.work, now) + total(Act.load, now);
 
   /// Quilômetros rodados em condução (pelo GPS).
   double get km {
@@ -191,6 +201,7 @@ class Shift {
         'slo': startLon,
         'ela': endLat,
         'elo': endLon,
+        if (br) 'r': 'br',
       };
 
   static Shift fromJson(Map<String, dynamic> m) => Shift(
@@ -212,6 +223,7 @@ class Shift {
         startLon: (m['slo'] as num?)?.toDouble(),
         endLat: (m['ela'] as num?)?.toDouble(),
         endLon: (m['elo'] as num?)?.toDouble(),
+        br: m['r'] == 'br',
       );
 }
 

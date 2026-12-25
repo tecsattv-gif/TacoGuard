@@ -183,6 +183,7 @@ class Tracker extends ChangeNotifier {
       _truckLon = p.getDouble('truckLon');
       _carAway = p.getBool('carAway') ?? false;
     } catch (_) {}
+    await loadRules(); // 1.17.0: Europa ou Brasil
     // 1.10.2: proteção dos dados. Se o arquivo não abrir, não grava por
     // cima (antes uma gravação podia apagar tudo) e tenta a cópia diária.
     try {
@@ -491,7 +492,8 @@ class Tracker extends ChangeNotifier {
     if (current != null) return null;
     final err = await startGps();
     final now = DateTime.now();
-    final sh = Shift(start: now, startLat: lat, startLon: lon);
+    final sh =
+        Shift(start: now, startLat: lat, startLon: lon, br: brRules);
     // Até arrancar, conta como outros trabalhos (verificação do veículo).
     sh.segments.add(Segment(act: Act.work, start: now, lat: lat, lon: lon));
     shifts.add(sh);
@@ -504,6 +506,22 @@ class Tracker extends ChangeNotifier {
     await save();
     notifyListeners();
     return err;
+  }
+
+  /// 1.17.0: troca as regras (Europa / Brasil). A jornada aberta passa para
+  /// as novas, sem perder nada; as encerradas ficam com as que tinham.
+  Future<void> setRules(bool br) async {
+    if (br == brRules) return;
+    await saveRules(br);
+    final c = current;
+    if (c != null) {
+      c.br = br;
+      _fired.clear(); // os avisos das regras antigas não calam os novos
+      lastAlert = null;
+      lastAlertAt = null;
+      await save();
+    }
+    notifyListeners();
   }
 
   Future<void> endShift() async {
@@ -528,14 +546,14 @@ class Tracker extends ChangeNotifier {
   }
 
   /// 1.4.0: a última jornada pode ser reaberta enquanto o descanso ainda
-  /// não chegou a 9 h (depois disso já é um descanso diário feito, e o
+  /// não chegou a 9 h, ou 11 h no Brasil (depois disso já é um descanso diário feito, e o
   /// certo é iniciar uma jornada nova).
   Shift? get reopenable {
     if (current != null || shifts.isEmpty) return null;
     final last = shifts.last;
     final e = last.end;
     if (e == null) return null;
-    if (DateTime.now().difference(e) >= Limits.dailyRestReduced) return null;
+    if (DateTime.now().difference(e) >= minDailyRest(brRules)) return null;
     return last;
   }
 
@@ -546,6 +564,7 @@ class Tracker extends ChangeNotifier {
     final sh = reopenable;
     if (sh == null) return null;
     final closedAt = sh.end!;
+    sh.br = brRules;
     final last = sh.segments.isEmpty ? null : sh.segments.last;
     if (last != null &&
         last.act == gap &&
@@ -1397,6 +1416,52 @@ class Tracker extends ChangeNotifier {
     if (voice) _say(text);
   }
 
+  /// 1.17.0: avisos com as regras do Brasil.
+  void _alertsBr(Shift c, DateTime now, Status st) {
+    final b = st.brk;
+    final seg = currentSegment;
+    if (seg?.act == Act.drive) {
+      final left = b.left;
+      final need = (b.breakNeeded.inSeconds / 60).ceil();
+      if (left == Duration.zero) {
+        _alert('cd0', tr('Atenção. Cinco horas e meia de condução. Faça a pausa de {0} minutos agora.', [need]));
+      } else if (left.inMinutes < 15) {
+        _alert('cd15', tr('Faltam 15 minutos para a pausa de {0} minutos.', [need]));
+      } else if (left.inMinutes < 30) {
+        _alert('cd30', tr('Faltam 30 minutos para a pausa de {0} minutos.', [need]));
+      }
+    }
+    // O trabalho parado também gasta o dia: avisa em tudo menos na pausa.
+    if (seg != null && seg.act != Act.pause && seg.act != Act.unknown) {
+      if (st.dayLeft == Duration.zero) {
+        _alert('dd0', tr('Atenção. Limite de dez horas de trabalho do dia atingido.'));
+      } else if (st.dayLeft.inMinutes < 30) {
+        _alert('dd30', tr('Faltam 30 minutos para o limite de dez horas de trabalho do dia.'));
+      } else if (st.dayUsed >= LimitsBr.dailyWork) {
+        _alert('dd8', tr('Oito horas de trabalho. A partir de agora conta como hora extra.'));
+      }
+    }
+    // Pausa completa: houve condução antes dela e a contagem zerou agora.
+    if (seg != null &&
+        seg.act == Act.pause &&
+        b.driven == Duration.zero &&
+        breakState(_before(c, seg), seg.start).driven > Duration.zero) {
+      _alert('p30-${seg.start.millisecondsSinceEpoch}',
+          tr('Pausa de 30 minutos completa.'));
+    }
+    if (st.amplitudeLeft == Duration.zero) {
+      _alert('a13', tr('Atenção. Treze horas de amplitude. Encerre a jornada para ter as onze horas de descanso.'));
+    } else if (st.amplitudeLeft.inMinutes < 30) {
+      _alert('a1230', tr('Faltam 30 minutos para as treze horas de amplitude.'));
+    }
+  }
+
+  /// A jornada [c] só até ao trecho [seg], sem ele.
+  Shift _before(Shift c, Segment seg) => Shift(
+      start: c.start,
+      br: c.br,
+      segments: c.segments.takeWhile((s) => !identical(s, seg)).toList());
+
   void _alerts(Shift c, DateTime now) {
     final st = computeStatus(shifts, c, now);
     final b = st.brk;
@@ -1405,6 +1470,7 @@ class Tracker extends ChangeNotifier {
       _fired.removeWhere((k) => k.startsWith('cd'));
     }
     _lastDriven = b.driven;
+    if (st.br) return _alertsBr(c, now, st);
     final act = currentAct;
     if (act == Act.drive) {
       final left = Limits.continuousDrive - b.driven;

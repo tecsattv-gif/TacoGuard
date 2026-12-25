@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n.dart';
 import 'models.dart';
+import 'rules.dart';
 import 'theme.dart';
 
 /// Tamanho do pop-up, em dp.
@@ -17,7 +18,9 @@ const double kPopW = 330, kPopH = 250;
 String stopHint(Act a) {
   switch (a) {
     case Act.pause:
-      return tr('conta para a pausa de 45 min');
+      return brRules
+          ? tr('conta para a pausa de 30 min')
+          : tr('conta para a pausa de 45 min');
     case Act.work:
       return tr('outros trabalhos');
     case Act.load:

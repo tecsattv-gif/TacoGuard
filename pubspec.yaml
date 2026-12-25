@@ -1,7 +1,7 @@
 name: tacoguard
-description: TacoGuard - controle da jornada do motorista pela lei do tacógrafo (CE 561/2006).
+description: TacoGuard - controle da jornada do motorista pela lei do tacógrafo (Europa e Brasil).
 publish_to: 'none'
-version: 1.16.3+113
+version: 1.17.0+114
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

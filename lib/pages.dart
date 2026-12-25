@@ -174,7 +174,7 @@ class SegmentList extends StatelessWidget {
                     Text(
                         s.act == Act.pause &&
                                 s.dur(shift.end ?? now) >= Limits.breakFirst
-                            ? pauseLabel(s.dur(shift.end ?? now))
+                            ? pauseLabel(s.dur(shift.end ?? now), br: shift.br)
                             : actLabel(s.act),
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700)),
@@ -508,10 +508,11 @@ class _ShiftDetailPageState extends State<ShiftDetailPage> {
     final i = ordered.indexWhere((x) => identical(x, s));
     final next = (i >= 0 && i + 1 < ordered.length) ? ordered[i + 1] : null;
     final gap = (next?.start ?? now).difference(s.end!);
-    final k = restKind(gap);
+    final br = next?.br ?? brRules; // o descanso conta para a jornada seguinte
+    final k = restKind(gap, br: br);
     final label = next == null && k == RestKind.tooShort
         ? tr('Descanso em curso')
-        : restLabel(k);
+        : restLabel(k, br: br);
     final has = s.endLat != null && s.endLon != null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -817,7 +818,8 @@ class _ReportsPageState extends State<ReportsPage> {
             listenable: TachoLink.I,
             builder: (context, _) {
               final t = TachoLink.I;
-              if (!t.connected) return const SizedBox.shrink();
+              // 1.17.0: são os limites da Europa.
+              if (!t.connected || brRules) return const SizedBox.shrink();
               String hm(int? m) => m == null
                   ? '—'
                   : '${m ~/ 60}h${(m % 60).toString().padLeft(2, '0')}';
@@ -1219,6 +1221,36 @@ class _SettingsPageState extends State<SettingsPage> {
     await SpeedPopup.close();
   }
 
+  /// 1.17.0: escolhe as regras. Pede confirmação, como no GuardBox.
+  Future<void> _setRules(bool br) async {
+    if (br == brRules) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(br ? tr('Usar as regras do Brasil?') : tr('Usar as regras da Europa?')),
+        content: Text([
+          br
+              ? tr('5h30 de condução contínua, pausa de 30 min (pode dividir), 8 h de trabalho + 2 h extras e 11 h seguidas de descanso.')
+              : tr('4h30 de condução contínua, pausa de 45 min, 9 h ou 10 h de condução por dia e descanso de 11 h (ou 9 h reduzido).'),
+          if (_t.current != null)
+            tr('A jornada aberta continua, já com as novas regras.'),
+          tr('As jornadas encerradas ficam com as regras que tinham.'),
+        ].join('\n\n')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(tr('Cancelar'))),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('Mudar'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _t.setRules(br);
+    if (mounted) setState(() {});
+  }
+
   Widget _title(String t) => Padding(
         padding: const EdgeInsets.only(left: 4, top: 18, bottom: 8),
         child: Text(t,
@@ -1251,6 +1283,29 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (mounted) setState(() {});
               },
             ),
+          ),
+        ),
+        // 1.17.0: regras da Europa ou do Brasil.
+        _title(tr('País das regras')),
+        TCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final br in [false, true])
+                  ChoiceChip(
+                    label: Text(br ? tr('Brasil') : tr('Europa')),
+                    selected: brRules == br,
+                    onSelected: (_) => _setRules(br),
+                  ),
+              ]),
+              const SizedBox(height: 10),
+              Text(
+                  brRules
+                      ? tr('Lei 13.103/2015, com a decisão do STF (ADI 5322): condução contínua de 5h30, pausa de 30 min, 8 h + 2 h de trabalho e 11 h de descanso.')
+                      : tr('Regulamento (CE) 561/2006: condução contínua de 4h30, pausa de 45 min, 9 h ou 10 h de condução e 11 h ou 9 h de descanso.'),
+                  style: TextStyle(color: TG.muted, fontSize: 12.5)),
+            ],
           ),
         ),
         // 1.14.0: paleta de cores (modo + cor de destaque).
